@@ -1,0 +1,8 @@
+.env*
+*.db*
+*.log
+*.tsbuildinfo
+.next/
+node_modules/
+.git/
+.vercel/
