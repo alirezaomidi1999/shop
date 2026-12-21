@@ -13,12 +13,17 @@ import {
 import { order } from "./actions";
 import { fa, type Product } from "../lib/types";
 import Mug from "./mug";
+import { filterProducts, pageSize } from "../lib/catalog";
 
 export default function Store({ products }: { products: Product[] }) {
   const router = useRouter();
   const [cart, setCart] = useState<Record<number, number>>({});
   const [query, setQuery] = useState("");
   const [available, setAvailable] = useState(false);
+  const [sort, setSort] = useState("default");
+  const [minimum, setMinimum] = useState("");
+  const [maximum, setMaximum] = useState("");
+  const [limit, setLimit] = useState(pageSize);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -33,9 +38,23 @@ export default function Store({ products }: { products: Product[] }) {
   const selected = products.filter((p) => cart[p.id]);
   const total = selected.reduce((sum, p) => sum + cart[p.id] * p.price, 0);
   const count = selected.reduce((sum, p) => sum + cart[p.id], 0);
-  const visible = products.filter(
-    (p) => p.name.includes(query.trim()) && (!available || p.stock > 0),
-  );
+  const matches = filterProducts(products, {
+    query,
+    available,
+    sort,
+    minimum,
+    maximum,
+  });
+  const visible = matches.slice(0, limit);
+  const invalidRange = maximum !== "" && Number(minimum) > Number(maximum);
+  function reset() {
+    setQuery("");
+    setAvailable(false);
+    setSort("default");
+    setMinimum("");
+    setMaximum("");
+    setLimit(pageSize);
+  }
 
   function change(id: number, delta: number) {
     setMessage("");
@@ -44,7 +63,9 @@ export default function Store({ products }: { products: Product[] }) {
   async function submit() {
     setBusy(true);
     try {
-      const id = await order(cart);
+      const id = await order(
+        Object.fromEntries(selected.map((p) => [p.id, cart[p.id]])),
+      );
       if (id) {
         setCart({});
         setMessage("سفارش شماره " + fa(id) + " ثبت شد.");
@@ -76,31 +97,74 @@ export default function Store({ products }: { products: Product[] }) {
           <a href="#products">مشاهده مجموعه</a>
         </div>
       </section>
-      <div id="products" className="toolbar">
-        <h2>محصولات</h2>
-        <label className="search">
-          <Search size={19} />
-          <input
-            type="search"
-            placeholder="جستجوی ماگ"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={available}
-            onChange={(e) => setAvailable(e.target.checked)}
-          />
-          فقط کالاهای موجود
-        </label>
-      </div>
+      <section id="products" onChange={() => setLimit(pageSize)}>
+        <div className="toolbar">
+          <h2>
+            محصولات <small aria-live="polite">({fa(matches.length)})</small>
+          </h2>
+          <label className="search">
+            <Search size={19} />
+            <input
+              type="search"
+              placeholder="جستجوی ماگ"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <select
+            aria-label="مرتب‌سازی محصولات"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+          >
+            <option value="default">مرتب‌سازی پیش‌فرض</option>
+            <option value="cheap">کمترین قیمت</option>
+            <option value="expensive">بیشترین قیمت</option>
+            <option value="new">جدیدترین</option>
+            <option value="volume">بیشترین حجم</option>
+          </select>
+        </div>
+        <div className="filters">
+          <label>
+            قیمت از{" "}
+            <input
+              type="number"
+              min="0"
+              inputMode="numeric"
+              placeholder="حداقل"
+              value={minimum}
+              onChange={(e) => setMinimum(e.target.value)}
+            />
+          </label>
+          <label>
+            تا{" "}
+            <input
+              type="number"
+              min="0"
+              inputMode="numeric"
+              placeholder="حداکثر"
+              value={maximum}
+              onChange={(e) => setMaximum(e.target.value)}
+            />{" "}
+            تومان
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={available}
+              onChange={(e) => setAvailable(e.target.checked)}
+            />
+            فقط کالاهای موجود
+          </label>
+          <button className="clear" onClick={reset}>
+            پاک کردن فیلترها
+          </button>
+        </div>
+      </section>
       <section className="grid">
         {visible.map((p) => (
           <article key={p.id}>
             <div className="picture">
-              <Mug id={p.id} />
+              <Mug id={p.image} />
             </div>
             <div className="line">
               <h3>{p.name}</h3>
@@ -140,7 +204,25 @@ export default function Store({ products }: { products: Product[] }) {
           </article>
         ))}
       </section>
-      {!visible.length && <p>ماگی با این مشخصات پیدا نشد.</p>}
+      {!visible.length && (
+        <p role="status">
+          {invalidRange
+            ? "حداقل قیمت باید کمتر یا برابر حداکثر قیمت باشد."
+            : "ماگی با این مشخصات پیدا نشد."}
+        </p>
+      )}
+      {matches.length > pageSize && (
+        <div className="more">
+          <small aria-live="polite">
+            نمایش {fa(visible.length)} از {fa(matches.length)} محصول
+          </small>
+          {limit < matches.length && (
+            <button onClick={() => setLimit((n) => n + pageSize)}>
+              مشاهده بیشتر
+            </button>
+          )}
+        </div>
+      )}
       <dialog ref={dialog}>
         <div className="line">
           <h2>سبد خرید</h2>

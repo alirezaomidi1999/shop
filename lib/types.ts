@@ -1,5 +1,6 @@
 export type Product = {
   id: number;
+  image: number;
   name: string;
   price: number;
   stock: number;

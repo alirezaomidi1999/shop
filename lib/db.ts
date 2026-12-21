@@ -35,10 +35,33 @@ async function setup() {
     (5,'ماگ گیلاس',350,365000,6),
     (6,'ماگ شب',300,420000,3),
     (7,'ماگ کارامل',380,375000,10),
-    (8,'ماگ یاس',320,355000,0)`,
+    (8,'ماگ یاس',320,355000,0),
+    (9,'ماگ فیروزه',350,445000,7),
+    (10,'ماگ کویر',420,395000,9),
+    (11,'ماگ اسپرسو',250,295000,15),
+    (12,'ماگ برف',330,360000,11)`,
     ],
     "write",
   );
+  // ارتقای جدول قبلی بدون تغییر موجودی یا سفارش‌های فروشگاه
+  const tx = await db.transaction("write");
+  try {
+    const columns = (await tx.execute("PRAGMA table_info(products)")).rows;
+    if (!columns.some((column) => column.name === "image")) {
+      await tx.execute("ALTER TABLE products ADD COLUMN image INTEGER");
+      await tx.execute(
+        "UPDATE products SET image = id WHERE id BETWEEN 1 AND 12",
+      );
+    }
+    if (!columns.some((column) => column.name === "deleted")) {
+      await tx.execute(
+        "ALTER TABLE products ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0",
+      );
+    }
+    await tx.commit();
+  } finally {
+    tx.close();
+  }
 }
 // هر درخواست می‌تواند اولین درخواست سرور باشد.
 let ready: Promise<void> | undefined;
@@ -53,11 +76,12 @@ function ensureDatabase() {
 export async function products() {
   await ensureDatabase();
   const result = await db.execute(
-    "SELECT id, name, volume, price, stock FROM products ORDER BY id",
+    "SELECT id, name, volume, price, stock, image FROM products WHERE deleted = 0 ORDER BY id",
   );
   // ردیف‌های libSQL فیلدهای مخفی دارند. فقط اطلاعات محصول را به مرورگر می‌فرستیم.
   return result.rows.map((row): Product => ({
     id: Number(row.id),
+    image: Number(row.image) || 1,
     name: String(row.name),
     volume: Number(row.volume),
     price: Number(row.price),
@@ -65,11 +89,31 @@ export async function products() {
   }));
 }
 
+export async function insertProduct(product: Omit<Product, "id">) {
+  await ensureDatabase();
+  const { name, volume, price, stock, image } = product;
+  const result = await db.execute({
+    sql: "INSERT INTO products (name, volume, price, stock, image) VALUES (?, ?, ?, ?, ?)",
+    args: [name, volume, price, stock, image],
+  });
+  return Number(result.lastInsertRowid);
+}
+
+// نام و شناسه محصول برای گزارش سفارش‌های قبلی باقی می‌مانند.
+export async function deleteProduct(id: number) {
+  await ensureDatabase();
+  const result = await db.execute({
+    sql: "UPDATE products SET deleted = 1 WHERE id = ? AND deleted = 0",
+    args: [id],
+  });
+  return result.rowsAffected === 1;
+}
+
 export async function updateStock(id: number, stock: number, previous: number) {
   await ensureDatabase();
   // اگر در این فاصله فروشی انجام شده باشد، عدد قدیمی را روی موجودی جدید نمی‌نویسیم.
   const result = await db.execute({
-    sql: "UPDATE products SET stock = ? WHERE id = ? AND stock = ?",
+    sql: "UPDATE products SET stock = ? WHERE id = ? AND stock = ? AND deleted = 0",
     args: [stock, id, previous],
   });
   return result.rowsAffected === 1;
@@ -114,7 +158,7 @@ export async function checkout(cart: Record<string, number>) {
       const result = await tx.execute({
         sql: `UPDATE products
               SET stock = stock - ?
-              WHERE id = ? AND stock >= ?
+              WHERE id = ? AND stock >= ? AND deleted = 0
               RETURNING price`,
         args: [quantity, productId, quantity],
       });

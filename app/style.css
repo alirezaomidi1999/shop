@@ -119,6 +119,144 @@ h1 {
 .hero a:hover {
   background: #dfc4a8;
 }
+.toolbar select {
+  font: inherit;
+  font-size: 15px;
+  color: inherit;
+  border: 1px solid #d6d3cb;
+  border-radius: 4px;
+  padding: 9px;
+  background: transparent;
+}
+.filters,
+.row form,
+.more {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.filters {
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 0 0 22px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid #ddd9d2;
+}
+.filters input[type="number"] {
+  width: 132px;
+}
+.clear,
+.delete {
+  margin-right: auto;
+  color: #89402d;
+  background: transparent;
+  font-size: 14px;
+  padding: 10px;
+}
+.clear:hover,
+.delete:hover {
+  background: #f4e7df;
+}
+.more {
+  flex-direction: column;
+  margin-top: 35px;
+}
+.more button {
+  min-width: 190px;
+}
+.newProduct {
+  border: 1px solid #d6d3cb;
+  border-radius: 5px;
+  padding: 16px;
+}
+.newProduct summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.fields,
+.gallery {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.fields label {
+  display: grid;
+  gap: 5px;
+}
+.newProduct fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.gallery {
+  grid-template-columns: repeat(6, 1fr);
+}
+.gallery label {
+  position: relative;
+}
+.gallery img {
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+.gallery input {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  accent-color: #363d32;
+}
+.gallery input:checked + img {
+  outline: 3px solid #805234;
+  outline-offset: 2px;
+}
+.row strong,
+article h3,
+.item {
+  overflow-wrap: anywhere;
+}
+.row small {
+  display: block;
+}
+.row input[type="number"] {
+  width: 95px;
+}
+@media (max-width: 640px) {
+  .gallery {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+  .row strong {
+    flex: 1;
+  }
+  .row form:first-of-type {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .row input[type="number"] {
+    flex: 1;
+  }
+  .filters {
+    gap: 10px;
+  }
+  .filters input[type="number"] {
+    width: 90px;
+    padding: 8px 4px;
+  }
+  .filters label {
+    font-size: 14px;
+    gap: 5px;
+  }
+  .clear {
+    padding: 6px;
+  }
+  .toolbar select {
+    font-size: 14px;
+  }
+}
 .toolbar {
   padding: 42px 0 24px;
   gap: 24px;
